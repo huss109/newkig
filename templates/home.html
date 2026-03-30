@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تنبؤ نشاط Radar Micro-Doppler</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; background: #f5f5f5; }
+        .container { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        h1 { color: #333; text-align: center; }
+        .upload-area { border: 3px dashed #007bff; padding: 40px; text-align: center; border-radius: 10px; cursor: pointer; transition: all 0.3s; }
+        .upload-area:hover { background: #e7f3ff; }
+        .upload-area.dragover { border-color: #28a745; background: #f8fff9; }
+        input[type="file"] { display: none; }
+        button { background: #007bff; color: white; border: none; padding: 12px 30px; border-radius: 5px; cursor: pointer; font-size: 16px; }
+        button:hover { background: #0056b3; }
+        .result { margin-top: 20px; padding: 20px; background: #d4edda; border-radius: 5px; display: none; }
+        .result.error { background: #f8d7da; color: #721c24; }
+        .confidence { font-size: 24px; font-weight: bold; color: #28a745; }
+        .classes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+        .class-item { padding: 5px 10px; background: #e9ecef; border-radius: 3px; font-size: 14px; }
+        .predicted { background: #007bff !important; color: white; }
+        #preview { max-width: 300px; max-height: 300px; margin: 10px auto; display: block; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 Radar Activity Predictor</h1>
+        <p>قم بتحميل صورة spectrogram للتنبؤ بالنشاط (Walking, Running, etc.)</p>
+        
+        <form id="uploadForm" enctype="multipart/form-data">
+            <div class="upload-area" id="uploadArea">
+                <p>📁 انقر أو اسحب صورة هنا (PNG/JPG)</p>
+                <input type="file" id="imageInput" name="image" accept="image/*" required>
+                <button type="submit">🔮 التنبؤ</button>
+            </div>
+        </form>
+        
+        <div id="previewContainer">
+            <img id="preview" alt="معاينة الصورة">
+        </div>
+        
+        <div id="result" class="result"></div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const imageInput = document.getElementById('imageInput');
+        const preview = document.getElementById('preview');
+        const resultDiv = document.getElementById('result');
+        const form = document.getElementById('uploadForm');
+
+        // Click to upload
+        uploadArea.addEventListener('click', () => imageInput.click());
+
+        // Drag & drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            imageInput.files = e.dataTransfer.files;
+            previewImage(e.dataTransfer.files[0]);
+        });
+
+        imageInput.addEventListener('change', (e) => {
+            if (e.target.files[0]) previewImage(e.target.files[0]);
+        });
+
+        function previewImage(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => preview.src = e.target.result;
+            reader.readAsDataURL(file);
+            preview.parentElement.style.display = 'block';
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(form);
+            
+            try {
+                resultDiv.style.display = 'none';
+                const response = await fetch('/predict/', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showResult(data.predicted_class, data.confidence);
+                } else {
+                    showError(data.error);
+                }
+            } catch (error) {
+                showError('خطأ في الاتصال: ' + error.message);
+            }
+        });
+
+        function showResult(className, confidence) {
+            resultDiv.innerHTML = `
+                <h3>✅ النتيجة: ${className}</h3>
+                <div class="confidence">الثقة: ${confidence}</div>
+            `;
+            resultDiv.className = 'result';
+            resultDiv.style.display = 'block';
+        }
+
+        function showError(message) {
+            resultDiv.innerHTML = `<strong>خطأ:</strong> ${message}`;
+            resultDiv.className = 'result error';
+            resultDiv.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
+

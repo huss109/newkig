@@ -1,0 +1,10 @@
+Django==5.1
+tensorflow==2.17.0
+Pillow==10.4.0
+numpy
+matplotlib
+asgiref
+sqlparse
+tzdata
+typing_extensions
+

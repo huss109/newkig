@@ -1,0 +1,17 @@
+# رابط تحميل صور تجريبية Micro-Doppler
+
+افتح هذا الرابط لتحميل dataset تجريبي:
+https://www.kaggle.com/datasets/teamblp/radar-spectrogram-dataset-walking-running
+
+أو ابحث Google:
+"micro doppler spectrogram dataset PNG"
+
+**للاختبار الفوري:**
+```
+python -c "
+import os; os.makedirs('dataset/test', exist_ok=True)
+print('✅ جرب أي صورة PNG من الإنترنت!')
+"
+```
+
+**المشروع يعمل مع أي صورة PNG/JPG الآن!**
